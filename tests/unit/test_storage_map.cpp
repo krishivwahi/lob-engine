@@ -2,6 +2,7 @@
 
 #include <vector>
 
+#include "lob/invariants.hpp"
 #include "lob/storage_map.hpp"
 
 using namespace lob;
@@ -23,6 +24,7 @@ TEST(StorageMap, EmptyBook) {
     EXPECT_EQ(b.best(Side::Sell), nullptr);
     EXPECT_EQ(b.find(1), nullptr);
     EXPECT_EQ(b.size(), 0u);
+    EXPECT_EQ(check_invariants(b), "");
 }
 
 TEST(StorageMap, AddTracksBestOnBothSidesAndFifo) {
@@ -41,6 +43,7 @@ TEST(StorageMap, AddTracksBestOnBothSidesAndFifo) {
     EXPECT_EQ(ids_at(b, Side::Buy, 101), (std::vector<OrderId>{2, 3}));
     EXPECT_EQ(*b.find(3), (Order{3, Side::Buy, 101, 7}));
     EXPECT_EQ(b.size(), 5u);
+    EXPECT_EQ(check_invariants(b), "");
 }
 
 TEST(StorageMap, ReducePartialKeepsPlace) {
@@ -51,6 +54,7 @@ TEST(StorageMap, ReducePartialKeepsPlace) {
     EXPECT_EQ(b.find(1)->qty, 6);
     EXPECT_EQ(b.best(Side::Sell)->total, 16);
     EXPECT_EQ(b.front(*b.best(Side::Sell)).id, 1u);
+    EXPECT_EQ(check_invariants(b), "");
 }
 
 TEST(StorageMap, ReduceToZeroRemovesOrderAndEmptyLevel) {
@@ -61,6 +65,7 @@ TEST(StorageMap, ReduceToZeroRemovesOrderAndEmptyLevel) {
     EXPECT_EQ(b.find(1), nullptr);
     EXPECT_EQ(b.best(Side::Sell)->price, 101);
     EXPECT_EQ(b.size(), 1u);
+    EXPECT_EQ(check_invariants(b), "");
 }
 
 TEST(StorageMap, RemoveFromMiddleKeepsFifoOfOthers) {
@@ -69,6 +74,7 @@ TEST(StorageMap, RemoveFromMiddleKeepsFifoOfOthers) {
     b.remove(2);
     EXPECT_EQ(ids_at(b, Side::Buy, 99), (std::vector<OrderId>{1, 3}));
     EXPECT_EQ(b.best(Side::Buy)->total, 2);
+    EXPECT_EQ(check_invariants(b), "");
 }
 
 TEST(StorageMap, RemoveLastOrderRemovesLevel) {
@@ -77,6 +83,7 @@ TEST(StorageMap, RemoveLastOrderRemovesLevel) {
     b.remove(1);
     EXPECT_EQ(b.best(Side::Buy), nullptr);
     EXPECT_EQ(b.size(), 0u);
+    EXPECT_EQ(check_invariants(b), "");
 }
 
 TEST(StorageMap, IdCanBeReusedAfterRemoval) {
@@ -85,4 +92,5 @@ TEST(StorageMap, IdCanBeReusedAfterRemoval) {
     b.remove(1);
     b.add({1, Side::Sell, 120, 2});
     EXPECT_EQ(*b.find(1), (Order{1, Side::Sell, 120, 2}));
+    EXPECT_EQ(check_invariants(b), "");
 }
