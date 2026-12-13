@@ -24,6 +24,7 @@ include(GoogleTest)
 
 add_executable(unit_tests
   tests/unit/test_events.cpp
-  tests/unit/test_storage_map.cpp)
+  tests/unit/test_storage_map.cpp
+  tests/unit/test_snapshot.cpp)
 target_link_libraries(unit_tests PRIVATE lob GTest::gtest_main)
 gtest_discover_tests(unit_tests)
