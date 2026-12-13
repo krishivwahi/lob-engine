@@ -1,0 +1,32 @@
+{
+  "version": 2,
+  "configurePresets": [
+    { "name": "base", "hidden": true, "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}" },
+    { "name": "debug", "inherits": "base", "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug", "CMAKE_CXX_FLAGS_DEBUG": "-O0 -g",
+        "LOB_CHECK_INVARIANTS": "ON" } },
+    { "name": "asan", "inherits": "base", "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_CXX_FLAGS_DEBUG": "-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all",
+        "LOB_CHECK_INVARIANTS": "ON" } },
+    { "name": "tsan", "inherits": "base", "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug", "CMAKE_CXX_FLAGS_DEBUG": "-O1 -g -fsanitize=thread",
+        "LOB_CHECK_INVARIANTS": "ON" } },
+    { "name": "bench", "inherits": "base", "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release", "CMAKE_CXX_FLAGS_RELEASE": "-O3 -march=native -DNDEBUG",
+        "LOB_CHECK_INVARIANTS": "OFF" } }
+  ],
+  "buildPresets": [
+    { "name": "debug", "configurePreset": "debug" },
+    { "name": "asan", "configurePreset": "asan" },
+    { "name": "tsan", "configurePreset": "tsan" },
+    { "name": "bench", "configurePreset": "bench" }
+  ],
+  "testPresets": [
+    { "name": "debug", "configurePreset": "debug", "output": { "outputOnFailure": true } },
+    { "name": "asan", "configurePreset": "asan", "output": { "outputOnFailure": true } },
+    { "name": "tsan", "configurePreset": "tsan", "output": { "outputOnFailure": true } },
+    { "name": "bench", "configurePreset": "bench", "output": { "outputOnFailure": true } }
+  ]
+}
