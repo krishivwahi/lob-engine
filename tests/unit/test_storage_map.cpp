@@ -1,11 +1,17 @@
 #include <gtest/gtest.h>
 
+#include <type_traits>
+#include <utility>
 #include <vector>
 
 #include "lob/invariants.hpp"
 #include "lob/storage_map.hpp"
 
 using namespace lob;
+
+// A copy's index would point into the original's lists.
+static_assert(!std::is_copy_constructible_v<StorageMap>);
+static_assert(!std::is_copy_assignable_v<StorageMap>);
 
 namespace {
 std::vector<OrderId> ids_at(const StorageMap& b, Side s, Price p) {
@@ -65,6 +71,44 @@ TEST(StorageMap, ReduceToZeroRemovesOrderAndEmptyLevel) {
     EXPECT_EQ(b.find(1), nullptr);
     EXPECT_EQ(b.best(Side::Sell)->price, 101);
     EXPECT_EQ(b.size(), 1u);
+    EXPECT_EQ(check_invariants(b), "");
+}
+
+TEST(StorageMap, ReduceOnBuySide) {
+    StorageMap b;
+    b.add({1, Side::Buy, 100, 10});
+    b.add({2, Side::Buy, 99, 5});
+    b.reduce(1, 4);
+    EXPECT_EQ(b.find(1)->qty, 6);
+    EXPECT_EQ(b.best(Side::Buy)->total, 6);
+    EXPECT_EQ(check_invariants(b), "");
+    b.reduce(1, 6);
+    EXPECT_EQ(b.find(1), nullptr);
+    EXPECT_EQ(b.best(Side::Buy)->price, 99);
+    EXPECT_EQ(check_invariants(b), "");
+}
+
+TEST(StorageMap, RemoveFrontMovesFrontToNextOrder) {
+    StorageMap b;
+    for (OrderId id = 1; id <= 3; ++id) b.add({id, Side::Sell, 100, 1});
+    b.remove(1);
+    EXPECT_EQ(b.front(*b.best(Side::Sell)).id, 2u);
+    EXPECT_EQ(b.find(1), nullptr);
+    EXPECT_EQ(check_invariants(b), "");
+}
+
+TEST(StorageMap, MovedBookStaysUsable) {
+    StorageMap a;
+    a.add({1, Side::Buy, 100, 10});
+    a.add({2, Side::Buy, 100, 5});
+    a.add({3, Side::Sell, 102, 4});
+    StorageMap b = std::move(a);
+    EXPECT_EQ(check_invariants(b), "");
+    b.remove(1);
+    b.reduce(2, 1);
+    b.add({4, Side::Sell, 102, 1});
+    EXPECT_EQ(b.front(*b.best(Side::Buy)), (Order{2, Side::Buy, 100, 4}));
+    EXPECT_EQ(ids_at(b, Side::Sell, 102), (std::vector<OrderId>{3, 4}));
     EXPECT_EQ(check_invariants(b), "");
 }
 

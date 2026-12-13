@@ -14,7 +14,7 @@ namespace lob {
 //   add(order)              append to the back of its price level (precondition: qty > 0, id not live)
 //   reduce(id, by)          lower remaining qty by `by`; removes the order at 0 (precondition: 0 < by <= qty)
 //   remove(id)              remove an order entirely (precondition: id live)
-//   find(id)                const Order* or nullptr
+//   find(id)                pointer to the order actually in the book (never a copy), or nullptr
 //   best(side)              const Level* of the best level, or nullptr
 //   front(level)            oldest order at a level
 //   for_each_level(side,f)  f(const Level&), best price first
@@ -29,12 +29,19 @@ struct MapLevel {
 };
 
 // V0: reference storage. Members are public so invariant tests can corrupt a book on purpose.
+// Move-only: `index` holds iterators into the level lists, so a copy would point into the original.
 struct StorageMap {
     using Level = MapLevel;
 
     std::map<Price, Level, std::greater<>> bids;  // highest first
     std::map<Price, Level> asks;                  // lowest first
     std::unordered_map<OrderId, std::list<Order>::iterator> index;
+
+    StorageMap() = default;
+    StorageMap(const StorageMap&) = delete;
+    StorageMap& operator=(const StorageMap&) = delete;
+    StorageMap(StorageMap&&) = default;
+    StorageMap& operator=(StorageMap&&) = default;
 
     void add(const Order& o) {
         assert(o.qty > 0 && !index.contains(o.id));
@@ -51,7 +58,11 @@ struct StorageMap {
         Order& o = *it->second;
         if (by == o.qty) return remove(id);
         o.qty -= by;
-        on_side(o.side, [&](auto& levels) { levels.find(o.price)->second.total -= by; });
+        on_side(o.side, [&](auto& levels) {
+            auto lit = levels.find(o.price);
+            assert(lit != levels.end());
+            lit->second.total -= by;
+        });
     }
 
     void remove(OrderId id) {
@@ -60,6 +71,7 @@ struct StorageMap {
         auto oit = it->second;
         on_side(oit->side, [&](auto& levels) {
             auto lit = levels.find(oit->price);
+            assert(lit != levels.end());
             lit->second.total -= oit->qty;
             lit->second.orders.erase(oit);
             if (lit->second.orders.empty()) levels.erase(lit);

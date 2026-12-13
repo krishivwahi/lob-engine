@@ -1,6 +1,8 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include <list>
+
 #include "lob/invariants.hpp"
 #include "lob/storage_map.hpp"
 
@@ -38,6 +40,13 @@ TEST(Invariants, DetectsOrderMissingFromIndex) {
     auto b = valid_book();
     b.index.erase(2);
     EXPECT_THAT(check_invariants(b), HasSubstr("inv3"));
+}
+
+TEST(Invariants, DetectsIndexPointingAtEqualOrderOutsideBook) {
+    auto b = valid_book();
+    std::list<Order> outside{*b.find(2)};
+    b.index.at(2) = outside.begin();
+    EXPECT_THAT(check_invariants(b), HasSubstr("inv3: index entry for order 2"));
 }
 
 TEST(Invariants, DetectsExtraIndexEntry) {

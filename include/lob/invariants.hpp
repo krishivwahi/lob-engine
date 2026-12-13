@@ -37,7 +37,8 @@ std::string check_invariants(const Storage& book) {
                     fail(std::format("inv3: order {} sits on the wrong level ({})", o.id, lvl.price));
                 if (!seen.insert(o.id).second) fail(std::format("inv3: order {} appears twice in the book", o.id));
                 const Order* idx = book.find(o.id);
-                if (!idx || *idx != o) fail(std::format("inv3: index entry for order {} does not match the book", o.id));
+                // By address: an equal-valued order outside the book is still a broken index.
+                if (idx != &o) fail(std::format("inv3: index entry for order {} does not match the book", o.id));
             }
             in_book += n;
             if (n == 0) fail(std::format("inv5: empty level at {}", lvl.price));
